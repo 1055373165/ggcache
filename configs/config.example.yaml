@@ -1,0 +1,50 @@
+server:
+  addr: ":9001"
+  advertise_addr: "127.0.0.1:9001"
+  # tls:
+  #   cert_file: "/etc/ggcache/server.crt"
+  #   key_file: "/etc/ggcache/server.key"
+  #   ca_file: "/etc/ggcache/ca.crt"   # setting ca_file enables mTLS
+
+cache:
+  backend: "standard"      # standard | arena (zero-pointer ring buffer)
+  policy: "arc"            # lru | lfu | fifo | arc (used by standard backend)
+  max_bytes: 67108864      # 64 MiB
+  shards: 64               # rounded up to a power of two
+  cleanup_interval: 30s
+  tombstone_ttl: 5m
+  max_key_bytes: 1024      # 1 KiB
+  max_value_bytes: 4194304 # 4 MiB
+  max_batch_keys: 1000
+
+cluster:
+  virtual_nodes: 128
+  conns_per_peer: 4        # HTTP/2 connections per remote peer
+  replication_factor: 2
+  write_quorum: 1          # 1 = primary ack; >1 enforces synchronous replica acks
+  sync_replication: true
+  read_repair: true
+  peer_timeout: 2s
+  # peer_tls:
+  #   cert_file: "/etc/ggcache/client.crt"
+  #   key_file: "/etc/ggcache/client.key"
+  #   ca_file: "/etc/ggcache/ca.crt"
+
+discovery:
+  type: "etcd"             # etcd | static
+  service_name: "ggcache"
+  endpoints:
+    - "127.0.0.1:2379"
+  lease_ttl: 5s
+  # static_peers:
+  #   - "127.0.0.1:9001"
+  #   - "127.0.0.1:9002"
+  #   - "127.0.0.1:9003"
+
+metrics:
+  addr: ":2112"
+
+pprof:
+  addr: "127.0.0.1:6060"
+
+log_level: "info"

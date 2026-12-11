@@ -1,0 +1,16 @@
+# Binaries
+/bin/
+*.exe
+*.out
+
+# Test & profiling artifacts
+coverage.out
+coverage.txt
+*.prof
+*.test
+
+# IDE / OS
+.DS_Store
+.idea/
+.vscode/
+*.log

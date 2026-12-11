@@ -1,12 +1,9 @@
 apiVersion: 1
 
 providers:
-  - name: 'GGCache'
-    orgId: 1
-    folder: ''
+  - name: ggcache
     type: file
-    disableDeletion: false
-    editable: true
+    disableDeletion: true
+    updateIntervalSeconds: 30
     options:
       path: /etc/grafana/provisioning/dashboards
-      foldersFromFilesStructure: true

@@ -1,0 +1,82 @@
+syntax = "proto3";
+
+package ggcache.v1;
+
+import "google/protobuf/duration.proto";
+
+option go_package = "github.com/1055373165/ggcache/api/ggcache/v1;ggcachev1";
+
+// CacheService is the public API of a ggcache node. Any node accepts any
+// request and forwards it to the replicas that own the key when necessary.
+service CacheService {
+  rpc Get(GetRequest) returns (GetResponse);
+  rpc BatchGet(BatchGetRequest) returns (BatchGetResponse);
+  rpc Set(SetRequest) returns (SetResponse);
+  rpc Delete(DeleteRequest) returns (DeleteResponse);
+}
+
+// PeerService is used between nodes to replicate writes and repair stale
+// replicas. It is not meant to be called by clients.
+service PeerService {
+  rpc Apply(ApplyRequest) returns (ApplyResponse);
+  rpc Fetch(FetchRequest) returns (FetchResponse);
+}
+
+message GetRequest {
+  string key = 1;
+}
+
+message GetResponse {
+  bool found = 1;
+  bytes value = 2;
+}
+
+message BatchGetRequest {
+  repeated string keys = 1;
+}
+
+message BatchGetResponse {
+  // Only keys that were found are present.
+  map<string, bytes> values = 1;
+}
+
+message SetRequest {
+  string key = 1;
+  bytes value = 2;
+  // Zero or unset means the entry never expires.
+  google.protobuf.Duration ttl = 3;
+}
+
+message SetResponse {}
+
+message DeleteRequest {
+  string key = 1;
+}
+
+message DeleteResponse {}
+
+// Entry is a versioned mutation. Replicas apply it only if its version is
+// newer than what they already hold (last write wins).
+message Entry {
+  string key = 1;
+  bytes value = 2;
+  uint64 version = 3;
+  // Absolute expiration time in Unix nanoseconds; zero means never.
+  int64 expire_at_unix_nano = 4;
+  bool tombstone = 5;
+}
+
+message ApplyRequest {
+  repeated Entry entries = 1;
+}
+
+message ApplyResponse {}
+
+message FetchRequest {
+  string key = 1;
+}
+
+message FetchResponse {
+  bool found = 1;
+  Entry entry = 2;
+}

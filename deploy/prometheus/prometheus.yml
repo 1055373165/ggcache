@@ -1,18 +1,10 @@
 global:
-  scrape_interval: 15s
-  evaluation_interval: 15s
+  scrape_interval: 5s
 
 scrape_configs:
-  - job_name: 'ggcache'
+  - job_name: ggcache
     static_configs:
-      - targets: ['host.docker.internal:2222']
-        labels:
-          service: 'ggcache-1'
-      - targets: ['host.docker.internal:2223']
-        labels:
-          service: 'ggcache-2'
-      - targets: ['host.docker.internal:2224']
-        labels:
-          service: 'ggcache-3'
-    metrics_path: '/metrics'
-
+      - targets:
+          - ggcache-1:2112
+          - ggcache-2:2112
+          - ggcache-3:2112

@@ -1,87 +1,108 @@
-# Docker Compose configuration for monitoring services
 services:
-  ggcache:
-    image: ggcache:latest
-    container_name: ggcache
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.17
+    command:
+      - etcd
+      - --name=etcd0
+      - --listen-client-urls=http://0.0.0.0:2379
+      - --advertise-client-urls=http://etcd:2379
+      - --listen-peer-urls=http://0.0.0.0:2380
+      - --initial-advertise-peer-urls=http://etcd:2380
+      - --initial-cluster=etcd0=http://etcd:2380
+      - --initial-cluster-state=new
     ports:
-      - "9999:9999"
-      - "10000:10000"
-      - "10001:10001"
-      - "2222:2222"
-      - "2223:2223"
-      - "2224:2224"
-      - "6060:6060"
-      - "6061:6061"
-      - "6062:6062"
       - "2379:2379"
-      - "22379:22379"
-      - "32379:32379"
-    depends_on:
-      - mysql
-      - prometheus
-      - grafana
     networks:
-      - monitoring
-    environment:
-      - MYSQL_HOST=mysql
-      - MYSQL_PORT=3306
-      - MYSQL_USER=root
-      - MYSQL_PASSWORD=root
-      - MYSQL_DATABASE=ggcache
+      - ggcache
+
+  ggcache-1:
+    build: .
+    command:
+      - -addr=:9001
+      - -advertise=ggcache-1:9001
+      - -discovery=etcd
+      - -etcd-endpoints=etcd:2379
+      - -policy=arc
+      - -replication-factor=2
+      - -metrics-addr=:2112
+      - -pprof-addr=:6060
+    ports:
+      - "9001:9001"
+      - "2112:2112"
+      - "6060:6060"
+    depends_on:
+      - etcd
+    networks:
+      - ggcache
+
+  ggcache-2:
+    build: .
+    command:
+      - -addr=:9001
+      - -advertise=ggcache-2:9001
+      - -discovery=etcd
+      - -etcd-endpoints=etcd:2379
+      - -policy=arc
+      - -replication-factor=2
+      - -metrics-addr=:2112
+      - -pprof-addr=:6060
+    ports:
+      - "9002:9001"
+      - "2113:2112"
+      - "6061:6060"
+    depends_on:
+      - etcd
+    networks:
+      - ggcache
+
+  ggcache-3:
+    build: .
+    command:
+      - -addr=:9001
+      - -advertise=ggcache-3:9001
+      - -discovery=etcd
+      - -etcd-endpoints=etcd:2379
+      - -policy=arc
+      - -replication-factor=2
+      - -metrics-addr=:2112
+      - -pprof-addr=:6060
+    ports:
+      - "9003:9001"
+      - "2114:2112"
+      - "6062:6060"
+    depends_on:
+      - etcd
+    networks:
+      - ggcache
 
   prometheus:
-    image: prom/prometheus:latest
-    container_name: prometheus
+    image: prom/prometheus:v2.55.1
+    volumes:
+      - ./deploy/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
     ports:
       - "9090:9090"
-    volumes:
-      - ./deploy/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
-      - prometheus_data:/prometheus
-    command:
-      - '--config.file=/etc/prometheus/prometheus.yml'
-      - '--storage.tsdb.path=/prometheus'
-      - '--web.console.libraries=/usr/share/prometheus/console_libraries'
-      - '--web.console.templates=/usr/share/prometheus/consoles'
+    depends_on:
+      - ggcache-1
+      - ggcache-2
+      - ggcache-3
     networks:
-      - monitoring
+      - ggcache
 
   grafana:
-    image: grafana/grafana:latest
-    container_name: grafana
-    ports:
-      - "3000:3000"
-    volumes:
-      - ./deploy/grafana/provisioning:/etc/grafana/provisioning
-      - grafana_data:/var/lib/grafana
+    image: grafana/grafana:11.3.0
     environment:
       - GF_SECURITY_ADMIN_USER=admin
       - GF_SECURITY_ADMIN_PASSWORD=admin
       - GF_USERS_ALLOW_SIGN_UP=false
-      - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/etc/grafana/provisioning/dashboards/ggcache.json
+    volumes:
+      - ./deploy/grafana/provisioning:/etc/grafana/provisioning:ro
+    ports:
+      - "3000:3000"
     depends_on:
       - prometheus
     networks:
-      - monitoring
-
-  mysql:
-    image: mysql:8.0
-    container_name: mysql
-    ports:
-      - "3307:3306"
-    environment:
-      - MYSQL_ROOT_PASSWORD=root
-      - MYSQL_DATABASE=ggcache
-    volumes:
-      - mysql_data:/var/lib/mysql
-    networks:
-      - monitoring
+      - ggcache
 
 networks:
-  monitoring:
-    name: ggcache-301_monitoring
-    external: true
-
-volumes:
-  mysql_data:
-  prometheus_data:
-  grafana_data:
+  ggcache:
+    driver: bridge
